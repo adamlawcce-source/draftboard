@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DraftBoard — 2025 Coach Board</title>
+  <meta name="description" content="Evidence-backed draft prep for the 2025 League of Legends season snapshot. Scout opponents, plan bans and picks, and review head-to-head history." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span>D</span><span>B</span></div>
+      <div class="brand-text">
+        <h1>Draft<span>Board</span></h1>
+        <p class="tagline">
+          <span class="live-dot" aria-hidden="true"></span>
+          Coach board · <strong>2025 snapshot</strong> · <strong>2,108 games</strong>
+        </p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="control">
+        <label for="teamSelect">Your team</label>
+        <select id="teamSelect" aria-label="Your team"></select>
+      </div>
+      <div class="control">
+        <label for="oppSelect">Opponent</label>
+        <select id="oppSelect" aria-label="Opponent team"></select>
+      </div>
+      <button id="printBtn" class="btn-print" type="button" title="Print or save as PDF">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/>
+          <rect x="6" y="14" width="12" height="7" rx="1"/>
+        </svg>
+        Print / Export
+      </button>
+    </div>
+  </header>
+
+  <main id="app" class="board">
+    <div id="loading" class="loading">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading the 2025 snapshot…</p>
+    </div>
+
+    <div id="error" class="error-box" hidden>
+      <h2>Could not load dataset.json</h2>
+      <p id="errorDetail"></p>
+      <p class="hint">Serve this folder over HTTP: <code>python3 -m http.server 8000</code> then open <code>http://localhost:8000</code>.</p>
+    </div>
+
+    <div id="content" hidden>
+      <!-- OPPONENT SCOUT -->
+      <section class="panel scout" aria-labelledby="scoutTitle">
+        <div class="panel-head scout-head">
+          <div>
+            <span class="eyebrow">Opponent scout</span>
+            <h2 id="scoutTitle" class="team-title">
+              <span id="oppName">—</span>
+              <span id="oppLeagues" class="league-tags"></span>
+            </h2>
+            <p id="oppMeta" class="subline"></p>
+          </div>
+          <div id="oppRecord" class="record-block"></div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">Record</span>
+            <span id="statRecord" class="stat-value">—</span>
+            <span id="statRecordNote" class="stat-note">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Win rate</span>
+            <span id="statWinrate" class="stat-value">—</span>
+            <span id="statWinrateNote" class="stat-note">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Blue side</span>
+            <span id="statBlue" class="stat-value">—</span>
+            <span id="statBlueNote" class="stat-note">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Red side</span>
+            <span id="statRed" class="stat-value">—</span>
+            <span id="statRedNote" class="stat-note">—</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <span class="form-label">Form <small>latest first</small></span>
+          <div id="oppForm" class="chips"></div>
+        </div>
+
+        <div class="split">
+          <div class="subpanel">
+            <h3>Roster by role</h3>
+            <ul id="rosterList" class="roster-list"></ul>
+          </div>
+          <div class="subpanel">
+            <h3>Champion pool <small>most played</small></h3>
+            <ul id="poolList" class="pool-list"></ul>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="subpanel">
+            <h3>Most banned against</h3>
+            <p class="subpanel-note">Champions opponents ban when facing this team.</p>
+            <ul id="bansAgainstList" class="mini-list"></ul>
+          </div>
+          <div class="subpanel">
+            <h3>First-pick tendencies</h3>
+            <p class="subpanel-note">Champions this team locks first most often.</p>
+            <ul id="firstPickList" class="mini-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAFT SUGGESTIONS -->
+      <section class="panel draft" aria-labelledby="draftTitle">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">Draft room</span>
+            <h2 id="draftTitle">Evidence-backed suggestions</h2>
+            <p class="subline">Deterministic scores computed from the snapshot. Every suggestion shows its evidence.</p>
+          </div>
+          <span class="pill pill-gold">No black box</span>
+        </div>
+
+        <div class="draft-grid">
+          <div class="draft-col">
+            <div class="draft-col-head">
+              <h3>Recommended bans <span class="muted">vs <span id="banOppName">—</span></span></h3>
+              <p class="subpanel-note">High presence, high win rate, and frequently banned against. Removing these hurts them most.</p>
+            </div>
+            <ol id="banSuggestions" class="suggest-list"></ol>
+          </div>
+
+          <div class="draft-col">
+            <div class="draft-col-head">
+              <h3>Recommended picks <span class="muted">for <span id="pickTeamName">—</span></span></h3>
+              <p class="subpanel-note">Our proven picks, discounted when the opponent bans them often. Comfort plus availability.</p>
+            </div>
+            <ol id="pickSuggestions" class="suggest-list"></ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- MATCHUP -->
+      <section class="panel matchup" aria-labelledby="matchupTitle">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">Head to head</span>
+            <h2 id="matchupTitle">Matchup</h2>
+            <p class="subline">All 2025 meetings in the snapshot, plus champion-vs-champion records.</p>
+          </div>
+        </div>
+
+        <div class="scoreboard">
+          <div class="score-side">
+            <span id="h2hTeamA" class="score-team">—</span>
+            <span id="h2hWinsA" class="score-num">0</span>
+          </div>
+          <div class="score-mid">
+            <span class="score-vs">WINS</span>
+            <span id="h2hSummary" class="score-sub">—</span>
+          </div>
+          <div class="score-side score-side-right">
+            <span id="h2hTeamB" class="score-team">—</span>
+            <span id="h2hWinsB" class="score-num">0</span>
+          </div>
+        </div>
+
+        <div class="split matchup-split">
+          <div class="subpanel">
+            <h3>Meetings <small>latest 10</small></h3>
+            <ul id="h2hGames" class="game-list"></ul>
+          </div>
+
+          <div class="subpanel">
+            <h3>Champion vs champion</h3>
+            <p class="subpanel-note">Games where these champions were on opposite teams.</p>
+            <div class="cvc-selects">
+              <div class="control">
+                <label for="champA">Champion A</label>
+                <select id="champA" aria-label="Champion A"></select>
+              </div>
+              <span class="cvc-dash" aria-hidden="true">vs</span>
+              <div class="control">
+                <label for="champB">Champion B</label>
+                <select id="champB" aria-label="Champion B"></select>
+              </div>
+            </div>
+            <div id="cvcResult" class="cvc-result" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <div class="formula">
+          <h3>How scores are calculated</h3>
+          <p>
+            <strong>Ban score</strong> (vs scouted team) = <code>100 × (0.50 × pickRate + 0.30 × winRate + 0.20 × banRate)</code>,
+            where pickRate = champion games ÷ team games, winRate = champion wins ÷ champion games, banRate = bans against that champion ÷ team games.
+            Champions with 3+ games are eligible; if none qualify, all are considered.
+          </p>
+          <p>
+            <strong>Pick score</strong> (for our team) = <code>100 × (0.55 × pickRate + 0.35 × winRate − 0.10 × opponentBanRate)</code>,
+            where opponentBanRate = opponent bans of that champion ÷ opponent games. Champions with 3+ games are eligible; if none qualify, all are considered.
+          </p>
+          <p>Ties break by games played, then champion name. Nothing is inferred beyond the snapshot; these are prioritization aids, not predictions.</p>
+        </div>
+        <div class="credits">
+          <p>
+            Data: 2025 season snapshot from Leaguepedia (lol.fandom.com), licensed
+            <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener noreferrer">CC-BY-SA</a>.
+            Champion icons and names from Riot Data Dragon 16.23.1.
+          </p>
+          <p>DraftBoard isn’t endorsed by Riot Games. League of Legends and Riot Games are trademarks of Riot Games, Inc.</p>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
