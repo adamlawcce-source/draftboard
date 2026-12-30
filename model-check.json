@@ -1,0 +1,41 @@
+{
+  "method": "Chronological holdout: logistic regression fitted on the first 80% of 2025 games (walk-forward features, regularisation by inner chronological CV), evaluated once on the last 20% with aggregates frozen at the split.",
+  "trainGames": 1686,
+  "holdoutGames": 422,
+  "splitDate": "2025-08-20",
+  "holdoutEndDate": "2025-11-09",
+  "lambda": 0.1,
+  "cvBrierByLambda": {
+    "1": 0.2199,
+    "10": 0.2295,
+    "50": 0.2355,
+    "0.1": 0.2187
+  },
+  "coefficients": {
+    "blueIntercept": 0.2239,
+    "draftScoreDiffPer10": 0.0731,
+    "teamWinRateDiff": 4.9363
+  },
+  "holdout": {
+    "accuracy": 0.628,
+    "brier": 0.2294
+  },
+  "baselines": {
+    "coinFlip": {
+      "accuracy": 0.5047,
+      "brier": 0.25
+    },
+    "blueSideRate": {
+      "accuracy": 0.5047,
+      "brier": 0.2506
+    },
+    "higherTeamWinRate": {
+      "accuracy": 0.6517,
+      "brier": 0.2359
+    },
+    "previousFormula": {
+      "accuracy": 0.6066,
+      "brier": 0.2582
+    }
+  }
+}

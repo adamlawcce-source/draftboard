@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DraftBoard — 2025 Coach Board</title>
-  <meta name="description" content="Evidence-backed draft prep for the 2025 League of Legends season snapshot. Scout opponents, plan bans and picks, and review head-to-head history." />
+  <title>Draft Duel — 90-Second Booth Game</title>
+  <meta name="description" content="Draft Duel: a 90-second booth mini-game, plus a Fearless best-of-5 draft simulation with locked-out champions. Ban and pick against real 2025 pro-play evidence from 2,108 games. Coach board included." />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,17 +12,23 @@
 
   <header class="site-header">
     <div class="brand">
-      <div class="logo" aria-hidden="true"><span>D</span><span>B</span></div>
+      <div class="logo" aria-hidden="true"><span>D</span><span>D</span></div>
       <div class="brand-text">
-        <h1>Draft<span>Board</span></h1>
+        <h1>Draft<span>Duel</span></h1>
         <p class="tagline">
           <span class="live-dot" aria-hidden="true"></span>
-          Coach board · <strong>2025 snapshot</strong> · <strong>2,108 games</strong>
+          90-second booth game · <strong>2025 snapshot</strong> · <strong>2,108 games</strong>
         </p>
       </div>
     </div>
 
     <div class="header-actions">
+      <nav class="view-toggle" aria-label="View">
+        <button id="showGameBtn" class="view-btn is-active" type="button" aria-pressed="true">Play Draft Duel</button>
+        <button id="showFearlessBtn" class="view-btn" type="button" aria-pressed="false">Fearless Bo5</button>
+        <button id="showBoardBtn" class="view-btn" type="button" aria-pressed="false">Coach board</button>
+      </nav>
+      <div id="boardControls" class="board-controls" hidden>
       <div class="control">
         <label for="teamSelect">Your team</label>
         <select id="teamSelect" aria-label="Your team"></select>
@@ -38,6 +44,7 @@
         </svg>
         Print / Export
       </button>
+      </div>
     </div>
   </header>
 
@@ -54,6 +61,205 @@
     </div>
 
     <div id="content" hidden>
+      <!-- DRAFT DUEL GAME -->
+      <section id="gameView" class="panel game" aria-labelledby="gameTitle">
+        <div class="game-layout">
+          <div class="game-main">
+            <div class="panel-head game-head">
+              <div>
+                <span class="eyebrow">Booth mini-game · 90 seconds</span>
+                <h2 id="gameTitle">Draft Duel</h2>
+                <p class="subline">You are the coach. Each round, ban or pick the champion the real 2025 evidence supports most — 2,108 pro games decide the answer.</p>
+              </div>
+              <span class="pill pill-gold">Top 5 wins the board</span>
+            </div>
+
+            <div class="game-hud" role="status" aria-label="Game status">
+              <div class="hud-stat hud-timer">
+                <span class="hud-label">Time</span>
+                <span id="duelClock" class="hud-value">1:30</span>
+              </div>
+              <div class="hud-stat">
+                <span class="hud-label">Score</span>
+                <span id="duelScore" class="hud-value">0</span>
+              </div>
+              <div class="hud-stat">
+                <span class="hud-label">Streak</span>
+                <span id="duelStreak" class="hud-value">0</span>
+              </div>
+              <div class="hud-stat">
+                <span class="hud-label">Round</span>
+                <span id="duelRound" class="hud-value">–</span>
+              </div>
+              <div class="hud-stat">
+                <span class="hud-label">Best calls</span>
+                <span id="duelCorrect" class="hud-value">0/0</span>
+              </div>
+            </div>
+            <div class="timer-track" aria-hidden="true"><span id="duelTimerBar" class="timer-fill"></span></div>
+
+            <!-- Start screen -->
+            <div id="duelStart" class="duel-screen">
+              <h3>How to play</h3>
+              <ol class="duel-rules">
+                <li><strong>90 seconds</strong> on the clock. Rounds alternate <strong>BAN</strong> and <strong>PICK</strong>.</li>
+                <li>Tap one of <strong>4 champions</strong> (or press <kbd>1</kbd>–<kbd>4</kbd>). The best evidence call scores <strong>125+</strong>; close calls still earn points.</li>
+                <li>Chain best calls for a <strong>streak bonus</strong> — up to +50 a round. Evidence is revealed after every answer.</li>
+              </ol>
+              <div class="duel-start-row">
+                <div class="control">
+                  <label for="duelPlayerName">Player name <small>(optional)</small></label>
+                  <input id="duelPlayerName" type="text" maxlength="24" placeholder="Your name" autocomplete="off" />
+                </div>
+                <button id="duelStartBtn" class="btn-primary btn-big" type="button">Start 90 seconds</button>
+              </div>
+            </div>
+
+            <!-- Round screen -->
+            <div id="duelPlay" class="duel-screen" hidden>
+              <div class="duel-matchup">
+                <span id="duelKind" class="duel-kind is-ban">BAN</span>
+                <span id="duelMatchup" class="duel-teams">—</span>
+              </div>
+              <p id="duelPrompt" class="duel-prompt">—</p>
+              <div id="duelChoices" class="duel-choices" role="group" aria-label="Champion choices"></div>
+              <p id="duelFeedback" class="duel-feedback" aria-live="polite"></p>
+              <div class="duel-actions">
+                <button id="duelNextBtn" class="btn-primary" type="button" hidden>Next round</button>
+                <button id="duelQuitBtn" class="btn-ghost" type="button">End run</button>
+              </div>
+            </div>
+
+            <!-- Finish screen -->
+            <div id="duelFinish" class="duel-screen" hidden>
+              <div class="duel-final">
+                <span id="duelGrade" class="duel-grade">B</span>
+                <div>
+                  <h3>Final score <span id="duelFinalScore">0</span></h3>
+                  <p id="duelFinalStats" class="subline">—</p>
+                </div>
+              </div>
+              <div class="duel-start-row">
+                <button id="duelSaveBtn" class="btn-primary btn-big" type="button">Save score</button>
+                <button id="duelAgainBtn" class="btn-ghost btn-big" type="button">Play again</button>
+                <button id="duelNextPlayerBtn" class="btn-ghost btn-big" type="button">Next player</button>
+              </div>
+              <p id="duelSaveStatus" class="leaderboard-status" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <aside class="game-side" aria-labelledby="duelBoardTitle">
+            <div class="game-side-head">
+              <h3 id="duelBoardTitle">Booth leaderboard</h3>
+              <span class="pill pill-gold">Top 5</span>
+            </div>
+            <ol id="duelLeaderboardList" class="leaderboard-list"></ol>
+            <button id="duelResetBoardBtn" class="btn-ghost btn-danger" type="button">Reset leaderboard</button>
+            <p class="game-side-note">Scores stay on this device. Next player resets the game, never the board.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- FEARLESS BEST-OF-5 -->
+      <section id="fearlessView" class="panel fearless" aria-labelledby="fearlessTitle" hidden>
+        <div class="panel-head game-head">
+          <div>
+            <span class="eyebrow">Fearless draft · best of 5</span>
+            <h2 id="fearlessTitle">Fearless series</h2>
+            <p class="subline">You coach your team through a full best-of-5. Every champion picked in an earlier game is locked out for the rest of the series — for both teams. The opponent coach drafts from the same 2025 evidence (2,108 games); sides swap each game.</p>
+          </div>
+          <span class="pill pill-gold">First to 3</span>
+        </div>
+
+        <div class="fearless-setup">
+          <div class="control">
+            <label for="fearlessTeamA">Your team</label>
+            <select id="fearlessTeamA" aria-label="Your team in the Fearless series"></select>
+          </div>
+          <span class="fearless-vs" aria-hidden="true">vs</span>
+          <div class="control">
+            <label for="fearlessTeamB">Opponent</label>
+            <select id="fearlessTeamB" aria-label="Opponent in the Fearless series"></select>
+          </div>
+          <button id="fearlessStartBtn" class="btn-primary" type="button">Start series</button>
+          <button id="fearlessResetBtn" class="btn-ghost" type="button">Reset series</button>
+          <button id="fearlessExportBtn" class="btn-ghost" type="button" disabled title="Print a one-page plan of the series so far">Export Series Plan</button>
+        </div>
+
+        <div class="fearless-scoreboard" role="status" aria-label="Series score">
+          <div class="fearless-score-side">
+            <span id="fearlessNameA" class="fearless-score-name">—</span>
+            <span id="fearlessScoreA" class="fearless-score-num">0</span>
+          </div>
+          <div class="fearless-score-mid">
+            <span id="fearlessGameLabel" class="fearless-game-label">Game 1 of 5</span>
+            <span id="fearlessSideLabel" class="fearless-side-label">—</span>
+          </div>
+          <div class="fearless-score-side fearless-score-right">
+            <span id="fearlessScoreB" class="fearless-score-num">0</span>
+            <span id="fearlessNameB" class="fearless-score-name">—</span>
+          </div>
+        </div>
+
+        <p id="fearlessTurn" class="fearless-turn" aria-live="polite">—</p>
+
+        <div class="fearless-draft">
+          <div class="fearless-col" id="fearlessColA">
+            <h3><span id="fearlessColNameA">—</span> <span id="fearlessColSideA" class="side-tag">Blue</span></h3>
+            <span class="fearless-row-label">Bans</span>
+            <div id="fearlessBansA" class="fearless-slots"></div>
+            <span class="fearless-row-label">Picks</span>
+            <div id="fearlessPicksA" class="fearless-slots fearless-picks"></div>
+          </div>
+          <div class="fearless-col" id="fearlessColB">
+            <h3><span id="fearlessColNameB">—</span> <span id="fearlessColSideB" class="side-tag">Red</span></h3>
+            <span class="fearless-row-label">Bans</span>
+            <div id="fearlessBansB" class="fearless-slots"></div>
+            <span class="fearless-row-label">Picks</span>
+            <div id="fearlessPicksB" class="fearless-slots fearless-picks"></div>
+          </div>
+        </div>
+
+        <div class="fearless-locked">
+          <h3>Locked out <small>picked in earlier games — unavailable to both teams</small></h3>
+          <div id="fearlessLockedOut" class="fearless-locked-list"></div>
+        </div>
+
+        <div id="fearlessSuggestWrap">
+          <h3 id="fearlessSuggestTitle" class="fearless-suggest-title">Evidence suggestions</h3>
+          <p id="fearlessDecision" class="fearless-decision" aria-live="polite"></p>
+          <div id="fearlessSuggestions" class="fearless-suggestions" role="group" aria-label="Evidence suggestions"></div>
+        </div>
+
+        <div id="fearlessBanForecast" class="fearless-forecast" hidden>
+          <h3 id="fearlessForecastTitle">Opponent ban forecast</h3>
+          <div id="fearlessForecastList"></div>
+        </div>
+
+        <div id="fearlessPhases" class="fearless-phases" hidden>
+          <h3>Comp by game phase <small>(proxy — see note)</small></h3>
+          <div id="fearlessPhaseList"></div>
+          <p id="fearlessPhaseNote" class="fearless-phase-note"></p>
+        </div>
+
+        <div id="fearlessResult" class="fearless-result" hidden>
+          <p id="fearlessStrength" class="fearless-strength"></p>
+          <div class="fearless-actions">
+            <button id="fearlessSimulateBtn" class="btn-primary btn-big" type="button">Simulate game</button>
+            <button id="fearlessNextBtn" class="btn-primary btn-big" type="button" hidden>Next game</button>
+            <button id="fearlessAgainBtn" class="btn-ghost btn-big" type="button" hidden>New series</button>
+          </div>
+          <p id="fearlessOutcome" class="fearless-outcome" aria-live="polite"></p>
+          <p id="fearlessModelCheck" class="fearless-model-check"></p>
+        </div>
+
+        <div class="fearless-history">
+          <h3>Series history</h3>
+          <ol id="fearlessHistory" class="fearless-history-list"></ol>
+        </div>
+      </section>
+
+      <div id="boardView" hidden>
       <!-- OPPONENT SCOUT -->
       <section class="panel scout" aria-labelledby="scoutTitle">
         <div class="panel-head scout-head">
@@ -136,7 +342,7 @@
           <div class="draft-col">
             <div class="draft-col-head">
               <h3>Recommended bans <span class="muted">vs <span id="banOppName">—</span></span></h3>
-              <p class="subpanel-note">High presence, high win rate, and frequently banned against. Removing these hurts them most.</p>
+              <p class="subpanel-note">Score = 50% pick presence + 30% win rate + 20% bans against, so presence and winning outweigh ban count alone. Scores within about 1 point are effectively tied — treat them as one tier, not a strict order.</p>
             </div>
             <ol id="banSuggestions" class="suggest-list"></ol>
           </div>
@@ -149,6 +355,37 @@
             <ol id="pickSuggestions" class="suggest-list"></ol>
           </div>
         </div>
+      </section>
+
+      <!-- LEADERBOARD -->
+      <section class="panel leaderboard" aria-labelledby="leaderboardTitle">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">Booth challenge</span>
+            <h2 id="leaderboardTitle">Best draft plans</h2>
+            <p class="subline">Plan score = average of the recommended ban and pick scores above. Save your plan, then hand over with Next player — top 5 stay on this device.</p>
+          </div>
+          <span class="pill pill-gold">Top 5</span>
+        </div>
+
+        <div class="leaderboard-controls">
+          <div class="control">
+            <label for="playerName">Player name <small>(optional)</small></label>
+            <input id="playerName" type="text" maxlength="24" placeholder="Your name" autocomplete="off" />
+          </div>
+          <div class="leaderboard-current">
+            <span class="control-label">Current plan</span>
+            <span id="currentPlanScore">—</span>
+          </div>
+          <div class="leaderboard-buttons">
+            <button id="savePlanBtn" class="btn-primary" type="button">Save plan</button>
+            <button id="nextPlayerBtn" class="btn-ghost" type="button">Next player</button>
+            <button id="resetLeaderboardBtn" class="btn-ghost btn-danger" type="button">Reset leaderboard</button>
+          </div>
+        </div>
+
+        <p id="leaderboardStatus" class="leaderboard-status" aria-live="polite"></p>
+        <ol id="leaderboardList" class="leaderboard-list"></ol>
       </section>
 
       <!-- MATCHUP -->
@@ -200,6 +437,7 @@
           </div>
         </div>
       </section>
+      </div><!-- /boardView -->
 
       <footer class="site-footer">
         <div class="formula">
@@ -214,6 +452,15 @@
             where opponentBanRate = opponent bans of that champion ÷ opponent games. Champions with 3+ games are eligible; if none qualify, all are considered.
           </p>
           <p>Ties break by games played, then champion name. Nothing is inferred beyond the snapshot; these are prioritization aids, not predictions.</p>
+          <p>
+            <strong>Draft Duel points</strong> = <code>round(100 × your champion score ÷ best score)</code>, plus 25 for the exact best call
+            and a streak bonus of 10 per consecutive best call (max +50). Rounds alternate ban/pick between teams with 40+ games in the snapshot.
+          </p>
+          <p>
+            <strong>Fearless Bo5</strong> uses the same ban/pick scores for every suggestion, minus champions already banned, picked,
+            or locked out from earlier games. Draft strength is each team's average pick score plus its snapshot win rate as a small prior;
+            the simulated winner is drawn from that model estimate (clamped to 15–85%), so a stronger draft is favoured, never guaranteed.
+          </p>
         </div>
         <div class="credits">
           <p>
@@ -224,6 +471,9 @@
           <p>DraftBoard isn’t endorsed by Riot Games. League of Legends and Riot Games are trademarks of Riot Games, Inc.</p>
         </div>
       </footer>
+
+      <!-- Print-only one-page Fearless series plan (filled on export) -->
+      <div id="seriesPlanPrint" aria-hidden="true"></div>
     </div>
   </main>
 
